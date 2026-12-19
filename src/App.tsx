@@ -24,7 +24,9 @@ function updateUrlHash(hash: string) {
 }
 
 export default function App() {
-  const [page, setPage] = useState(() => pageFromHash(window.location.hash).page)
+  const [page, setPage] = useState(
+    () => pageFromHash(window.location.hash).page,
+  )
   const [turn, setTurn] = useState<Turn | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
@@ -129,20 +131,17 @@ export default function App() {
     setShowZoom(false)
   }, [])
 
-  const handleZoomNavigate = useCallback(
-    (target: number) => {
-      const to = Math.max(1, Math.min(pages.length, target))
-      navIdRef.current += 1
-      turnRef.current = null
-      setTurn(null)
-      setLoading(false)
-      setError("")
-      pageRef.current = to
-      setPage(to)
-      updateUrlHash(hashForPage(to))
-    },
-    [],
-  )
+  const handleZoomNavigate = useCallback((target: number) => {
+    const to = Math.max(1, Math.min(pages.length, target))
+    navIdRef.current += 1
+    turnRef.current = null
+    setTurn(null)
+    setLoading(false)
+    setError("")
+    pageRef.current = to
+    setPage(to)
+    updateUrlHash(hashForPage(to))
+  }, [])
 
   useEffect(() => {
     mounted.current = true
@@ -396,7 +395,9 @@ export default function App() {
                 aria-label={link.label}
               />
             ))}
-          {loading && <output className="loading-label">Preparing page…</output>}
+          {loading && (
+            <output className="loading-label">Preparing page…</output>
+          )}
         </div>
       </section>
       <footer className="reader-bar">

@@ -43,9 +43,7 @@ describe("App portfolio reader", () => {
   it("navigates with buttons and keyboard shortcuts and highlights sections", async () => {
     render(<App />)
 
-    expect(
-      screen.getByRole("button", { name: "Previous page" }),
-    ).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled()
 
     fireEvent.click(screen.getByRole("button", { name: "Next page" }))
     await waitFor(() => {

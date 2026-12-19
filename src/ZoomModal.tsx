@@ -179,12 +179,12 @@ export default function ZoomModal({
         {isOpen && (
           <button
             type="button"
-            className={zoomed ? "zoom-image-button zoomed" : "zoom-image-button"}
+            className={
+              zoomed ? "zoom-image-button zoomed" : "zoom-image-button"
+            }
             onClick={toggleZoom}
             aria-label={
-              zoomed
-                ? `Fit ${title} to screen`
-                : `Zoom in on ${title}`
+              zoomed ? `Fit ${title} to screen` : `Zoom in on ${title}`
             }
           >
             <img
