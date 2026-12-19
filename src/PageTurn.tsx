@@ -7,25 +7,32 @@ export type Turn = {
   direction: "forward" | "backward"
 }
 
-const DURATION = 1100
+const DURATION = 720
+const paperColorCache = new Map<number, string>()
 
-function pagePaperColor(image: HTMLImageElement) {
+function pagePaperColor(page: number, image: HTMLImageElement) {
+  const cached = paperColorCache.get(page)
+  if (cached) return cached
+
   const sample = document.createElement("canvas")
   sample.width = 48
   sample.height = 27
   const context = sample.getContext("2d", { willReadFrequently: true })
   if (!context) return "#a79a9e"
 
-  // Sample once per turn. Group nearby tones so text and photos do not
+  // Sample once per page. Group nearby tones so text and photos do not
   // overpower the page's predominant background color.
   context.drawImage(image, 0, 0, sample.width, sample.height)
   const { data } = context.getImageData(0, 0, sample.width, sample.height)
-  const colors = new Map<number, {
-    count: number
-    red: number
-    green: number
-    blue: number
-  }>()
+  const colors = new Map<
+    number,
+    {
+      count: number
+      red: number
+      green: number
+      blue: number
+    }
+  >()
   let dominant = { count: 0, red: 0, green: 0, blue: 0 }
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] < 128) continue
@@ -41,8 +48,11 @@ function pagePaperColor(image: HTMLImageElement) {
     colors.set(key, color)
     if (color.count > dominant.count) dominant = color
   }
-  if (!dominant.count) return "#a79a9e"
-  return `rgb(${Math.round(dominant.red / dominant.count)}, ${Math.round(dominant.green / dominant.count)}, ${Math.round(dominant.blue / dominant.count)})`
+  const result = dominant.count
+    ? `rgb(${Math.round(dominant.red / dominant.count)}, ${Math.round(dominant.green / dominant.count)}, ${Math.round(dominant.blue / dominant.count)})`
+    : "#a79a9e"
+  paperColorCache.set(page, result)
+  return result
 }
 
 /** Bend the artwork around a cylinder instead of rotating a rigid panel. */
@@ -64,11 +74,33 @@ export default function PageTurn({
     let frame = 0
     let start: number | undefined
     const reverse = turn.direction === "backward"
-    const paperColor = pagePaperColor(turn.image)
+    const paperColor = pagePaperColor(turn.from, turn.image)
+
+    let width = 0
+    let height = 0
+    const measure = () => {
+      const rect = canvas.getBoundingClientRect()
+      width = rect.width
+      height = rect.height
+    }
+    measure()
+
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver((entries) => {
+            const entry = entries[0]
+            if (entry) {
+              width = entry.contentRect.width
+              height = entry.contentRect.height
+            } else {
+              measure()
+            }
+          })
+        : null
+    observer?.observe(canvas)
 
     function draw(progress: number) {
       if (!context) return
-      const { width, height } = canvas.getBoundingClientRect()
       const ratio = Math.min(window.devicePixelRatio || 1, 2)
       const pixelWidth = Math.round(width * ratio)
       const pixelHeight = Math.round(height * ratio)
@@ -180,7 +212,10 @@ export default function PageTurn({
       else onComplete()
     }
     frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer?.disconnect()
+    }
   }, [turn, onComplete])
   return <canvas ref={ref} className="page-turn" aria-hidden="true" />
 }
